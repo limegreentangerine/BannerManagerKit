@@ -27,6 +27,7 @@ class Slides extends DashboardSitePageController
         'concrete/ui',
         'concrete/asset_library',
         'form/page_selector',
+        'form/date_time',
     ];
 
     protected function getHeaderSearch()
@@ -79,6 +80,14 @@ class Slides extends DashboardSitePageController
 
         if (is_array($args['banners']) && count($args['banners']) < 1) {
             $this->error->add(t('Please choose a banner'));
+        }
+
+        $formDateTime = $this->app->make('helper/form/date_time');
+        $scheduleStart = $formDateTime->translate('scheduleStart', $args, true);
+        $scheduleEnd = $formDateTime->translate('scheduleEnd', $args, true);
+
+        if ($scheduleStart && $scheduleEnd && $scheduleEnd <= $scheduleStart) {
+            $this->error->add(t('The schedule end date must be after the start date.'));
         }
     }
 
@@ -325,6 +334,10 @@ class Slides extends DashboardSitePageController
                 $entity->setName($post['name']);
                 $entity->setSlideType($type);
 
+                $formDateTime = $this->app->make('helper/form/date_time');
+                $entity->setScheduleStart($formDateTime->translate('scheduleStart', $post, true));
+                $entity->setScheduleEnd($formDateTime->translate('scheduleEnd', $post, true));
+
                 $expressEntry = $this->saveExpressDetails($this->request);
                 $entity->setExpressEntry($expressEntry);
 
@@ -463,6 +476,8 @@ class Slides extends DashboardSitePageController
 
         $copy = new SlideEntity();
         $copy->setName($name)->setHandle($handle)->setSlideType($slideType);
+        $copy->setScheduleStart($source->getScheduleStart() ? clone $source->getScheduleStart() : null);
+        $copy->setScheduleEnd($source->getScheduleEnd() ? clone $source->getScheduleEnd() : null);
 
         $sourceEntry = $source->getExpressEntry();
         if ($sourceEntry) {

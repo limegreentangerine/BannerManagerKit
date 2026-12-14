@@ -89,6 +89,23 @@ $returnBannerId = (string) ($_GET['bannerId'] ?? '');
     </fieldset>
 
     <fieldset>
+        <legend><?php echo t('Schedule'); ?></legend>
+        <div class="help-block"><?php echo t('Outside this window the slide is hidden in every banner it belongs to.'); ?></div>
+
+        <div class="form-group">
+            <?php echo $form->label('scheduleStart', t('Schedule Start')); ?>
+            <div class="help-block"><?php echo t('Leave unchecked to show this slide with no start date.'); ?></div>
+            <?php echo $form_date_time->datetime('scheduleStart', $v['scheduleStart'], true); ?>
+        </div>
+
+        <div class="form-group">
+            <?php echo $form->label('scheduleEnd', t('Schedule End')); ?>
+            <div class="help-block"><?php echo t('Leave unchecked to show this slide with no end date.'); ?></div>
+            <?php echo $form_date_time->datetime('scheduleEnd', $v['scheduleEnd'], true); ?>
+        </div>
+    </fieldset>
+
+    <fieldset>
         <legend><?php echo t('Banners'); ?></legend>
 
         <div class="form-group">

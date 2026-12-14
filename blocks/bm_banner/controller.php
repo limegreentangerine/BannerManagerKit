@@ -45,11 +45,56 @@ class Controller extends BlockController
 
         $banner = Banner::getByID((string) $bmBannersId);
 
-        if (!$banner) {
-            return false;
+        return $banner ?: false;
+    }
+
+    /**
+     * Walk the banner's fallback chain to the first banner that is within its
+     * schedule and has at least one slide within its own schedule.
+     *
+     * @return array{0: ?Banner, 1: array, 2: ?int} the banner (or null), its
+     *                                              live slide entries, and the soonest future schedule boundary
+     *                                              among the banners walked (for the output cache lifetime)
+     */
+    protected function resolveBanner(Banner $banner): array
+    {
+        $now = time();
+        $next = null;
+
+        foreach ($banner->getFallbackChain() as $candidate) {
+            $entries = $this->getSlideEntries($candidate);
+
+            $boundaries = [$candidate->getScheduleStart()?->getTimestamp(), $candidate->getScheduleEnd()?->getTimestamp()];
+            foreach ($entries as $entry) {
+                $boundaries[] = $entry['start'] ?? null;
+                $boundaries[] = $entry['end'] ?? null;
+            }
+            foreach ($boundaries as $boundary) {
+                if ($boundary !== null && $boundary > $now) {
+                    $next = min($next ?? $boundary, $boundary);
+                }
+            }
+
+            $live = $this->liveEntries($entries, $now);
+            if ($live && $candidate->isCurrentlyActive()) {
+                return [$candidate, $live, $next];
+            }
         }
 
-        return $banner->resolveActive() ?? false;
+        return [null, [], $next];
+    }
+
+    /**
+     * Entries whose slide is within its schedule at $now (boundaries inclusive,
+     * as in Slide::isCurrentlyActive()). Done per request, after the cache.
+     */
+    protected function liveEntries(array $entries, int $now): array
+    {
+        return array_values(array_filter(
+            $entries,
+            fn($entry) => (($entry['start'] ?? null) === null || $entry['start'] <= $now)
+                && (($entry['end'] ?? null) === null || $now <= $entry['end']),
+        ));
     }
 
     protected function loadHelpers()
@@ -102,7 +147,13 @@ class Controller extends BlockController
                 }
             }
 
-            $entries[] = ['id' => $position->getID(), 'pages' => $pages];
+            $slide = $position->getSlide();
+            $entries[] = [
+                'id' => $position->getID(),
+                'pages' => $pages,
+                'start' => $slide->getScheduleStart()?->getTimestamp(),
+                'end' => $slide->getScheduleEnd()?->getTimestamp(),
+            ];
         }
 
         $data->set($entries)->expiresAfter(3600);
@@ -114,10 +165,10 @@ class Controller extends BlockController
     /**
      * Slide position IDs the current viewer may see, or false when none.
      */
-    protected function getSlides(Banner $banner)
+    protected function getSlides(array $entries)
     {
         $ids = [];
-        foreach ($this->getSlideEntries($banner) as $entry) {
+        foreach ($entries as $entry) {
             $allowed = true;
             foreach ($entry['pages'] as $cID) {
                 $page = Page::getByID($cID);
@@ -170,27 +221,14 @@ class Controller extends BlockController
 
     /**
      * Cache the rendered block (guests only - see $btCacheBlockOutputForRegisteredUsers)
-     * until the banner's next schedule boundary, capped so edits show up promptly.
+     * until the next banner or slide schedule boundary, capped so edits show up promptly.
      */
     public function getBlockTypeCacheOutputLifetime()
     {
-        $lifetime = 600;
-        $banner = Banner::getByID((string) $this->bmBannersId);
-        $now = time();
+        $banner = $this->getBanner($this->bmBannersId);
+        $next = $banner ? $this->resolveBanner($banner)[2] : null;
 
-        // Only banners up to the first active one affect what renders.
-        foreach ($banner ? $banner->getFallbackChain() : [] as $candidate) {
-            foreach ([$candidate->getScheduleStart(), $candidate->getScheduleEnd()] as $boundary) {
-                if ($boundary && $boundary->getTimestamp() > $now) {
-                    $lifetime = min($lifetime, $boundary->getTimestamp() - $now);
-                }
-            }
-            if ($candidate->isCurrentlyActive()) {
-                break;
-            }
-        }
-
-        return max(1, $lifetime);
+        return max(1, min(600, $next === null ? 600 : $next - time()));
     }
 
     public function validate($args)
@@ -232,8 +270,9 @@ class Controller extends BlockController
     public function view()
     {
         $banner = $this->getBanner($this->bmBannersId);
-        $positions = $banner ? $this->getSlides($banner) : false;
-        $this->set('banner', $banner);
+        [$banner, $entries] = $banner ? $this->resolveBanner($banner) : [null, []];
+        $positions = $banner ? $this->getSlides($entries) : false;
+        $this->set('banner', $banner ?? false);
         $this->set('positions', $positions);
         $this->set('slides', $positions === false ? false : $this->hydrateSlides($positions));
     }

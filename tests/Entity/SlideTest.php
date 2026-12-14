@@ -119,4 +119,32 @@ final class SlideTest extends TestCase
         $this->assertSame('value', $slide->getAttribute('button_text'));
         $this->assertSame('getButton_text', $entry->called);
     }
+
+    public function testUnscheduledSlideIsAlwaysActive(): void
+    {
+        $this->assertTrue((new Slide())->isCurrentlyActive());
+    }
+
+    public function testScheduleWindowBoundaries(): void
+    {
+        $slide = (new Slide())
+            ->setScheduleStart(new \DateTime('2026-01-10'))
+            ->setScheduleEnd(new \DateTime('2026-01-20'));
+
+        $this->assertFalse($slide->isCurrentlyActive(new \DateTime('2026-01-09')));
+        $this->assertTrue($slide->isCurrentlyActive(new \DateTime('2026-01-10')));
+        $this->assertTrue($slide->isCurrentlyActive(new \DateTime('2026-01-20')));
+        $this->assertFalse($slide->isCurrentlyActive(new \DateTime('2026-01-21')));
+    }
+
+    public function testOpenEndedSchedules(): void
+    {
+        $startOnly = (new Slide())->setScheduleStart(new \DateTime('2026-01-10'));
+        $this->assertFalse($startOnly->isCurrentlyActive(new \DateTime('2026-01-01')));
+        $this->assertTrue($startOnly->isCurrentlyActive(new \DateTime('2030-01-01')));
+
+        $endOnly = (new Slide())->setScheduleEnd(new \DateTime('2026-01-10'));
+        $this->assertTrue($endOnly->isCurrentlyActive(new \DateTime('2020-01-01')));
+        $this->assertFalse($endOnly->isCurrentlyActive(new \DateTime('2026-01-11')));
+    }
 }

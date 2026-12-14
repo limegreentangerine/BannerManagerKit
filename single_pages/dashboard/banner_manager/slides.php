@@ -15,11 +15,19 @@ if (in_array($controller->getTask(), ['add', 'details', 'save'])) {
         }
     }
 
+    // After the override above: re-show posted dates after a validation error.
+    foreach (['scheduleStart', 'scheduleEnd'] as $key) {
+        $values[$key] = isset($entity)
+            ? $entity->{'get' . ucfirst($key)}()
+            : (isset($formContent) ? $form_date_time->translate($key, $formContent, true) : null);
+    }
+
     View::element(
         'dashboard/slides/details',
         [
             'token' => $token,
             'form' => $form,
+            'form_date_time' => $form_date_time,
             'entity' => $entity ?? null,
             'banners' => $banners,
             'types' => $types,

@@ -13,8 +13,10 @@ slideshows from the dashboard and placing them on pages with a block.
   arrow settings for desktop and mobile, and a slide animation setting.
   Banners can be duplicated; the copy shares the original's slides.
 - **Slides** hold their content in Concrete Express entries, so the available
-  fields come from the slide's type. Slides can be duplicated, which copies the
-  entry values.
+  fields come from the slide's type. A slide can have its own optional schedule
+  (start/end); outside it the slide is hidden in every banner. If none of a
+  banner's slides are live, its fallback banner is shown. Slides can be
+  duplicated, which copies the entry values and schedule.
 - **Slide types** are backed by Express entities. A "Standard" type is seeded on
   install with media, mobile media, title, description, button link
   (page or URL), button text, open in new tab and slide duration. Fields added
@@ -59,7 +61,8 @@ fields.
 
 ## Usage
 
-1. In **Dashboard > Banner Manager > Slides**, create slides.
+1. In **Dashboard > Banner Manager > Slides**, create slides and set any
+   schedule.
 2. In **Banners**, create a banner, add and order its slides, and set any
    schedule, fallback and display options.
 3. Add the **Banner** block to a page and choose the banner.
