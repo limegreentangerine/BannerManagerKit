@@ -51,6 +51,16 @@ class Slide extends UpdatedGuidEntity
      */
     protected $expressEntry;
 
+    /**
+     * @ORM\Column(type="datetime", nullable=true, options={"comment": "Schedule start date/time"})
+     */
+    protected $scheduleStart;
+
+    /**
+     * @ORM\Column(type="datetime", nullable=true, options={"comment": "Schedule end date/time"})
+     */
+    protected $scheduleEnd;
+
     public function __construct()
     {
         parent::__construct();
@@ -250,6 +260,55 @@ class Slide extends UpdatedGuidEntity
         $this->expressEntry = $expressEntry;
 
         return $this;
+    }
+
+    public function getScheduleStart()
+    {
+        return $this->scheduleStart;
+    }
+
+    /**
+     * @return self
+     */
+    public function setScheduleStart(?\DateTime $scheduleStart)
+    {
+        $this->scheduleStart = $scheduleStart;
+
+        return $this;
+    }
+
+    public function getScheduleEnd()
+    {
+        return $this->scheduleEnd;
+    }
+
+    /**
+     * @return self
+     */
+    public function setScheduleEnd(?\DateTime $scheduleEnd)
+    {
+        $this->scheduleEnd = $scheduleEnd;
+
+        return $this;
+    }
+
+    /**
+     * Whether this slide is within its scheduled window. Same rules as
+     * Banner::isCurrentlyActive(): an unset side has no boundary.
+     */
+    public function isCurrentlyActive(?\DateTime $now = null)
+    {
+        $now = $now ?: new \DateTime();
+
+        if ($this->scheduleStart && $now < $this->scheduleStart) {
+            return false;
+        }
+
+        if ($this->scheduleEnd && $now > $this->scheduleEnd) {
+            return false;
+        }
+
+        return true;
     }
 
     public function debugSlideAttributes()

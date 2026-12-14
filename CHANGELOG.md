@@ -2,6 +2,15 @@
 
 Notable changes to this project are documented here.
 
+## 1.2.0 - 2026-12-14
+
+### Added
+
+- Slides can be scheduled with an optional start and end date/time. A slide
+  outside its schedule is hidden in every banner, and a "Not live" badge marks
+  it in the banner's slide list. When none of a banner's slides are live, the
+  block shows the fallback banner. Duplicating a slide copies its schedule.
+
 ## 1.1.0 - 2026-11-11
 
 ### Changed
