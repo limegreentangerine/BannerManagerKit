@@ -2,6 +2,14 @@
 
 Notable changes to this project are documented here.
 
+## 1.2.2 - 2026-12-15
+
+### Fixed
+
+- Adding, reordering or deleting field sets and their fields on a slide type
+  did nothing. Express form and control IDs are GUIDs but were looked up as
+  integers, so no match was found.
+
 ## 1.2.1 - 2026-12-15
 
 ### Fixed
