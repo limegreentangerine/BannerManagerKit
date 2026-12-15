@@ -527,9 +527,13 @@ class Slides extends DashboardSitePageController
             $expressEntry = $this->entityManager->getRepository('Concrete\Core\Entity\Express\Entry')
                 ->findOneById($expressEntryId);
 
-            // Only entries of this slide type's own entity may be rendered.
-            if (!is_object($expressEntry) || $expressEntry->getEntity()->getID() !== $express->getID()) {
+            if (!is_object($expressEntry)) {
                 throw new UserMessageException(t('Express Entry not found'), 404);
+            }
+
+            // Only entries of this slide type's own entity may be rendered; after a type change show a blank form (save creates a new entry).
+            if ($expressEntry->getEntity()->getID() !== $express->getID()) {
+                unset($expressEntry);
             }
         }
 
