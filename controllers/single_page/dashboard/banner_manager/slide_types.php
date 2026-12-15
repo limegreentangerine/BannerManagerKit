@@ -246,7 +246,7 @@ class SlideTypes extends DashboardPageController
     public function add_fieldset($id = null, $slideTypeId = null)
     {
         $slideTypeId = (string) $slideTypeId;
-        $form = $this->formRepository->findOneById((int) $id);
+        $form = $this->formRepository->findOneById((string) $id);
         if (!$this->isSlideTypeForm($form)) {
             $this->error->add(t('Invalid form object.'));
         }
@@ -316,7 +316,7 @@ class SlideTypes extends DashboardPageController
 
     public function update_fieldset_display_order($id = null)
     {
-        $form = $this->formRepository->findOneById((int) $id);
+        $form = $this->formRepository->findOneById((string) $id);
         if ($this->isSlideTypeForm($form)) {
             if ($this->token->validate('update_set_display_order', $this->request->request->get('token'))) {
                 $position = 0;
@@ -337,7 +337,7 @@ class SlideTypes extends DashboardPageController
     public function delete_set_control($id = null)
     {
         $slideTypeId = (string) $this->request->request->get('slideTypeId');
-        $control = $this->controlRepository->findOneById((int) $this->request->request->get('field_set_control_id'));
+        $control = $this->controlRepository->findOneById((string) $this->request->request->get('field_set_control_id'));
         if (!is_object($control) || !$this->isSlideTypeForm($control->getFieldSet()->getForm())) {
             $this->error->add(t('Invalid field set control object.'));
         }
@@ -356,14 +356,14 @@ class SlideTypes extends DashboardPageController
 
     public function update_set_control_display_order($id = null)
     {
-        $form = $this->formRepository->findOneById((int) $id);
+        $form = $this->formRepository->findOneById((string) $id);
         if ($this->isSlideTypeForm($form)) {
             $set = $this->fieldSetRepository->findOneById((int) $this->request->request->get('set'));
             if (is_object($set) && $set->getForm()->getID() === $form->getID()) {
                 if ($this->token->validate('update_set_control_display_order', $this->request->request->get('token'))) {
                     $position = 0;
                     foreach ((array) $this->post('control') as $controlID) {
-                        $control = $this->controlRepository->findOneById((int) $controlID);
+                        $control = $this->controlRepository->findOneById((string) $controlID);
                         if (is_object($control) && $control->getFieldSet()->getID() === $set->getID()) {
                             $control->setPosition($position);
                             $this->entityManager->persist($control);
