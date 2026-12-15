@@ -2,6 +2,14 @@
 
 Notable changes to this project are documented here.
 
+## 1.2.1 - 2026-12-15
+
+### Fixed
+
+- Changing an existing slide's type in the dashboard showed a 404 ("Express
+  Entry not found"). It now shows a blank form for the new type, and saving
+  creates a new entry.
+
 ## 1.2.0 - 2026-12-14
 
 ### Added
